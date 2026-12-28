@@ -1,0 +1,50 @@
+name: CHANAKYA BOT
+on:
+  schedule:
+    # UTC. Starts early because GitHub can delay schedules; the bot itself waits for 15:00 IST.
+    - cron: "43 8 * * 1-5"   # 14:13 IST
+    - cron: "13 9 * * 1-5"   # 14:43 IST backup
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "run / check / report"
+        type: choice
+        options: [check, run, report]
+        default: check
+permissions:
+  contents: write
+concurrency:
+  group: chanakya-bot
+  cancel-in-progress: false
+jobs:
+  paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # latest journal, not the commit that queued the run
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m unittest -q
+      - name: Run bot
+        env:
+          UPSTOX_ANALYTICS_TOKEN: ${{ secrets.UPSTOX_ANALYTICS_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MODE: ${{ inputs.mode || 'run' }}
+        run: |
+          case "$MODE" in
+            check) python -u bot.py --check ;;
+            report) python -u bot.py --report ;;
+            *) python -u bot.py ;;
+          esac
+      - name: Save journal
+        if: always()
+        run: |
+          git config user.name "chanakya-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A data
+          git diff --cached --quiet || (git commit -m "journal update" && git push)
