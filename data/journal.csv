@@ -1,0 +1,2 @@
+date,status,reason,score,cpm,battle,symbol,strike,type,expiry,lots,qty,entry_time,entry_ask,entry_source,entry_depth,exit_source,exit_depth,sl,target,capped,locked,peak_mtm,peak_time,worst_mtm,exit_time,exit_bid,exit_reason,gross_pnl,charges,net_pnl,result,mfe_pct,mae_pct,cum_pnl,equity,win_rate,drawdown,max_drawdown,max_drawdown_pct
+2026-12-29,NO_TRADE,Bot started after entry window,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,0.0,100000.0,0.0,0.0,0.0,0.0
