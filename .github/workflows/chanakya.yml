@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "run / check / report"
+        description: "run / check / report / compare"
         type: choice
-        options: [check, run, report]
+        options: [check, run, report, compare]
         default: check
 permissions:
   contents: write
@@ -39,8 +39,16 @@ jobs:
           case "$MODE" in
             check) python -u bot.py --check ;;
             report) python -u bot.py --report ;;
+            compare) python -u compare_futures.py --force ;;
             *) python -u bot.py ;;
           esac
+      - name: Expiry-day futures check
+        if: always() && (inputs.mode || 'run') == 'run'
+        env:
+          UPSTOX_ANALYTICS_TOKEN: ${{ secrets.UPSTOX_ANALYTICS_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -u compare_futures.py
       - name: Save journal
         if: always()
         run: |
