@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta
 import strategy as S
 from upstox_client.feeder.proto import MarketDataFeedV3_pb2 as pb
 from bot import IST, Bot
+from compare_futures import compare
 from feed import DepthFeed
 from journal import Journal
 
@@ -169,6 +170,23 @@ class Tests(unittest.TestCase):
         book = feed.next(1)
         self.assertEqual((len(book["bids"]), len(book["asks"])), (5, 5))
         self.assertEqual((book["bids"][0], book["asks"][0]), ((100.0, 65), (101.0, 130)))
+
+    def test_expiry_compare(self):
+        d = tempfile.mkdtemp()
+        ms = lambda x: datetime.fromisoformat(x + "T23:59:00+05:30").timestamp() * 1000
+        items = [{"instrument_type": "FUT", "expiry": ms(e), "instrument_key": e, "trading_symbol": e}
+                 for e in ("2026-12-29", "2027-01-26")]
+        tg, clock = FakeTg(), FakeClock("2026-12-29T15:05:00")
+        args = (FakeApi(2, [100]), tg, items, d + "/c.csv")
+        j = Journal(d + "/j.csv")
+        compare(*args, date(2026, 12, 28), j, now=clock.now, sleep=clock.sleep)
+        self.assertEqual(tg.msgs, [])
+        for _ in range(2):  # the backup run must not send twice
+            compare(*args, date(2026, 12, 29), j, now=clock.now, sleep=clock.sleep)
+        self.assertEqual((len(tg.msgs), len(tg.files)), (1, 1))
+        self.assertIn("MONTHLY", tg.msgs[0])
+        self.assertIn("Same decision: YES", tg.msgs[0])
+        self.assertGreaterEqual(clock.now().strftime("%H:%M"), "15:41")
 
 
 if __name__ == "__main__":
